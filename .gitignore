@@ -1,0 +1,18 @@
+# Virtual Environment & Python Cache
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+*$py.class
+
+# macOS & Editor temp files
+.DS_Store
+.~*
+*.swp
+
+# Local Exam & Report Documents (Excluded from GitHub)
+LAPORAN_UTS_RPL.md
+LAPORAN_PROYEK_UTS_RPL.pdf
+DOKUMEN_ANALISIS_DAN_SRS_UTS_RPL.pdf
+*.docx
+*.pdf
