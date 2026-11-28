@@ -1,0 +1,135 @@
+{% extends "base.html" %}
+{% block title %}Profil Siswa {{ student.student_id }} — EduMetrics{% endblock %}
+
+{% block content %}
+<div class="page-header stagger-1">
+  <div>
+    <div class="eyebrow">Diagnosis Akademik Individual • Rekaman #{{ student.idx }}</div>
+    <h1 class="page-title">Profil &amp; Rekomendasi Intervensi: <span class="mono">{{ student.student_id }}</span></h1>
+    <p class="page-subtitle">
+      Evaluasi perbandingan skor individu terhadap rata-rata kohort (N = {{ cohort.count }}) beserta rekomendasi tindak lanjut pedagogis.
+    </p>
+  </div>
+  <div>
+    <a href="{{ url_for('students_list') }}" data-nav class="btn btn-outline">&larr; Kembali ke Direktori</a>
+  </div>
+</div>
+
+<div class="grid-4 stagger-1">
+  <div class="kpi-card">
+    <div class="kpi-label">Rata-rata Individu</div>
+    <div class="kpi-value">{{ student.avg_score }}</div>
+    <div class="kpi-meta mono">Delta populasi: {% if analysis.diff_overall >= 0 %}+{% endif %}{{ analysis.diff_overall }} poin</div>
+  </div>
+  <div class="kpi-card">
+    <div class="kpi-label">Predikat &amp; Persentil</div>
+    <div class="kpi-value">Grade {{ student.grade }}</div>
+    <div class="kpi-meta mono">Persentil ke-{{ analysis.percentile }}</div>
+  </div>
+  <div class="kpi-card">
+    <div class="kpi-label">Status Evaluasi</div>
+    <div class="kpi-value" style="font-size: 1.3rem; color: {% if student.status == 'Lulus Standar' %}var(--accent-forest){% else %}var(--accent-crimson){% endif %};">
+      {{ student.status }}
+    </div>
+    <div class="kpi-meta mono">Total skor: {{ student.total_score }} / 300</div>
+  </div>
+  <div class="kpi-card">
+    <div class="kpi-label">Prioritas Perbaikan</div>
+    <div class="kpi-value" style="font-size: 1.25rem; font-family: var(--font-sans);">{{ student.weakest_subject }}</div>
+    <div class="kpi-meta">Terkuat: {{ student.strongest_subject }}</div>
+  </div>
+</div>
+
+<div class="grid-2 stagger-2">
+  <!-- Rincian Nilai vs Populasi -->
+  <div class="card">
+    <div class="card-header">
+      <h2 class="card-title">Komparasi Skor Mata Pelajaran vs Rata-rata Kohort</h2>
+      <span class="badge badge-primary">{{ student.student_id }}</span>
+    </div>
+
+    <div class="progress-row">
+      <div class="progress-header">
+        <span><strong>Matematika</strong> (Rata-rata Kohort: <span class="mono">{{ cohort.avg_math }}</span>)</span>
+        <span class="mono"><strong>{{ student.math_score }} / 100</strong> ({% if analysis.diff_math >= 0 %}+{% endif %}{{ analysis.diff_math }})</span>
+      </div>
+      <div class="progress-track">
+        <div class="progress-fill {% if student.math_score >= 60 %}success{% else %}danger{% endif %}" style="width: {{ student.math_score }}%;"></div>
+      </div>
+    </div>
+
+    <div class="progress-row">
+      <div class="progress-header">
+        <span><strong>Membaca / Reading</strong> (Rata-rata Kohort: <span class="mono">{{ cohort.avg_reading }}</span>)</span>
+        <span class="mono"><strong>{{ student.reading_score }} / 100</strong> ({% if analysis.diff_reading >= 0 %}+{% endif %}{{ analysis.diff_reading }})</span>
+      </div>
+      <div class="progress-track">
+        <div class="progress-fill {% if student.reading_score >= 60 %}success{% else %}danger{% endif %}" style="width: {{ student.reading_score }}%;"></div>
+      </div>
+    </div>
+
+    <div class="progress-row">
+      <div class="progress-header">
+        <span><strong>Menulis / Writing</strong> (Rata-rata Kohort: <span class="mono">{{ cohort.avg_writing }}</span>)</span>
+        <span class="mono"><strong>{{ student.writing_score }} / 100</strong> ({% if analysis.diff_writing >= 0 %}+{% endif %}{{ analysis.diff_writing }})</span>
+      </div>
+      <div class="progress-track">
+        <div class="progress-fill {% if student.writing_score >= 60 %}success{% else %}danger{% endif %}" style="width: {{ student.writing_score }}%;"></div>
+      </div>
+    </div>
+
+    <div style="margin-top: 1.4rem;">
+      <div class="eyebrow" style="margin-bottom: 0.5rem;">Atribut Latar Belakang Siswa</div>
+      <table>
+        <tbody>
+          <tr>
+            <th>ID Siswa</th>
+            <td class="mono">{{ student.student_id }}</td>
+            <th>Gender</th>
+            <td>{{ student.gender }}</td>
+          </tr>
+          <tr>
+            <th>Kelompok</th>
+            <td>{{ student.race_ethnicity }}</td>
+            <th>Pendidikan Ortu</th>
+            <td>{{ student.parental_education }}</td>
+          </tr>
+          <tr>
+            <th>Makan Siang</th>
+            <td>{{ student.lunch }}</td>
+            <th>Kursus Persiapan</th>
+            <td>{{ student.test_prep }}</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- Rekomendasi Tindak Lanjut -->
+  <div class="card">
+    <div class="card-header">
+      <h2 class="card-title">Rekomendasi Tindak Lanjut Berbasis Data (SRS FR-05)</h2>
+      <span class="badge {% if student.status == 'Lulus Standar' %}badge-success{% else %}badge-danger{% endif %}">{{ student.status }}</span>
+    </div>
+    <p style="margin-bottom: 0.85rem; color: var(--text-secondary); font-size: 0.85rem;">
+      Diagnosis otomatis berdasarkan ambang batas kompetensi per mata pelajaran dan riwayat partisipasi kursus persiapan:
+    </p>
+    <ul class="doc-list">
+      {% for rec in analysis.recommendations %}
+      <li style="margin-bottom: 0.65rem;">{{ rec }}</li>
+      {% endfor %}
+    </ul>
+
+    <div style="margin-top: 1.5rem; padding-top: 1rem; border-top: 1px solid var(--border-subtle); display: flex; justify-content: space-between; gap: 0.5rem;">
+      {% if student.idx > 1 %}
+      <a href="{{ url_for('student_detail', student_idx=student.idx - 1) }}" data-nav class="btn btn-outline btn-sm">&larr; {{ "STD-%04d"|format(student.idx - 1) }}</a>
+      {% else %}
+      <span></span>
+      {% endif %}
+      {% if student.idx < cohort.count %}
+      <a href="{{ url_for('student_detail', student_idx=student.idx + 1) }}" data-nav class="btn btn-outline btn-sm">{{ "STD-%04d"|format(student.idx + 1) }} &rarr;</a>
+      {% endif %}
+    </div>
+  </div>
+</div>
+{% endblock %}

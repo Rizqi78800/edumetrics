@@ -1,0 +1,245 @@
+{% extends "base.html" %}
+{% block title %}Eksplorasi &amp; Filter Data Siswa — EduMetrics{% endblock %}
+
+{% block content %}
+<div class="page-header stagger-1">
+  <div>
+    <div class="eyebrow">Direktori Kohort • Kueri Multi-Dimensi</div>
+    <h1 class="page-title">Eksplorasi, Pencarian &amp; Pemfilteran Data Siswa</h1>
+    <p class="page-subtitle">
+      Saring populasi siswa berdasarkan latar belakang, status kelulusan, maupun ambang skor, serta urutkan untuk penentuan kelas remedial.
+    </p>
+  </div>
+  <div>
+    <a href="{{ url_for('export_students_csv', **filters) }}" class="btn btn-outline">Unduh Hasil Filter (CSV)</a>
+  </div>
+</div>
+
+<!-- Form Filter & Pencarian -->
+<div class="card stagger-1">
+  <form method="get" action="{{ url_for('students_list') }}" class="filter-form">
+    <div class="form-group">
+      <label for="search">Kata Kunci / ID</label>
+      <input type="text" id="search" name="search" value="{{ filters.search }}" placeholder="STD-0001, master..." class="form-control">
+    </div>
+
+    <div class="form-group">
+      <label for="gender">Gender</label>
+      <select id="gender" name="gender" class="form-control">
+        <option value="">Semua Gender</option>
+        {% for g in filter_options.genders %}
+        <option value="{{ g }}" {% if filters.gender == g %}selected{% endif %}>{{ g }}</option>
+        {% endfor %}
+      </select>
+    </div>
+
+    <div class="form-group">
+      <label for="race_ethnicity">Kelompok Demografi</label>
+      <select id="race_ethnicity" name="race_ethnicity" class="form-control">
+        <option value="">Semua Kelompok</option>
+        {% for r in filter_options.races %}
+        <option value="{{ r }}" {% if filters.race_ethnicity == r %}selected{% endif %}>{{ r }}</option>
+        {% endfor %}
+      </select>
+    </div>
+
+    <div class="form-group">
+      <label for="parental_education">Pendidikan Ortu</label>
+      <select id="parental_education" name="parental_education" class="form-control">
+        <option value="">Semua Pendidikan</option>
+        {% for edu in filter_options.parental_educations %}
+        <option value="{{ edu }}" {% if filters.parental_education == edu %}selected{% endif %}>{{ edu }}</option>
+        {% endfor %}
+      </select>
+    </div>
+
+    <div class="form-group">
+      <label for="lunch">Tipe Makan Siang</label>
+      <select id="lunch" name="lunch" class="form-control">
+        <option value="">Semua Tipe</option>
+        {% for l in filter_options.lunches %}
+        <option value="{{ l }}" {% if filters.lunch == l %}selected{% endif %}>{{ l }}</option>
+        {% endfor %}
+      </select>
+    </div>
+
+    <div class="form-group">
+      <label for="test_prep">Kursus Persiapan</label>
+      <select id="test_prep" name="test_prep" class="form-control">
+        <option value="">Semua Status</option>
+        {% for tp in filter_options.test_preps %}
+        <option value="{{ tp }}" {% if filters.test_prep == tp %}selected{% endif %}>{{ tp }}</option>
+        {% endfor %}
+      </select>
+    </div>
+
+    <div class="form-group">
+      <label for="grade">Predikat (Grade)</label>
+      <select id="grade" name="grade" class="form-control">
+        <option value="">Semua Grade</option>
+        {% for gr in filter_options.grades %}
+        <option value="{{ gr }}" {% if filters.grade == gr %}selected{% endif %}>Grade {{ gr }}</option>
+        {% endfor %}
+      </select>
+    </div>
+
+    <div class="form-group">
+      <label for="status">Status Akademik</label>
+      <select id="status" name="status" class="form-control">
+        <option value="">Semua Status</option>
+        {% for st in filter_options.statuses %}
+        <option value="{{ st }}" {% if filters.status == st %}selected{% endif %}>{{ st }}</option>
+        {% endfor %}
+      </select>
+    </div>
+
+    <div class="form-group">
+      <label for="min_avg">Skor Minimum</label>
+      <input type="number" step="0.1" min="0" max="100" id="min_avg" name="min_avg" value="{{ filters.min_avg }}" placeholder="0" class="form-control">
+    </div>
+
+    <div class="form-group">
+      <label for="max_avg">Skor Maksimum</label>
+      <input type="number" step="0.1" min="0" max="100" id="max_avg" name="max_avg" value="{{ filters.max_avg }}" placeholder="100" class="form-control">
+    </div>
+
+    <div class="form-group">
+      <label for="sort_by">Urutkan Kolom</label>
+      <select id="sort_by" name="sort_by" class="form-control">
+        <option value="idx" {% if filters.sort_by == 'idx' %}selected{% endif %}>ID Siswa</option>
+        <option value="avg_score" {% if filters.sort_by == 'avg_score' %}selected{% endif %}>Rata-rata Nilai</option>
+        <option value="math_score" {% if filters.sort_by == 'math_score' %}selected{% endif %}>Nilai Matematika</option>
+        <option value="reading_score" {% if filters.sort_by == 'reading_score' %}selected{% endif %}>Nilai Membaca</option>
+        <option value="writing_score" {% if filters.sort_by == 'writing_score' %}selected{% endif %}>Nilai Menulis</option>
+      </select>
+    </div>
+
+    <div class="form-group">
+      <label for="sort_dir">Arah Urutan</label>
+      <select id="sort_dir" name="sort_dir" class="form-control">
+        <option value="asc" {% if filters.sort_dir == 'asc' %}selected{% endif %}>Menaik (Asc)</option>
+        <option value="desc" {% if filters.sort_dir == 'desc' %}selected{% endif %}>Menurun (Desc)</option>
+      </select>
+    </div>
+
+    <div class="form-group" style="display: flex; flex-direction: row; gap: 0.45rem;">
+      <button type="submit" class="btn btn-primary" style="flex: 1;">Terapkan</button>
+      <a href="{{ url_for('students_list') }}" data-nav class="btn btn-outline">Reset</a>
+    </div>
+  </form>
+</div>
+
+<!-- Ringkasan Statistik Sub-Populasi Hasil Filter -->
+<div class="grid-4 stagger-2">
+  <div class="kpi-card">
+    <div class="kpi-label">Sub-Populasi Terfilter</div>
+    <div class="kpi-value">{{ filtered_summary.count }}</div>
+    <div class="kpi-meta mono">Baris {{ start_num }}–{{ end_num }} dari {{ total_items }}</div>
+  </div>
+  <div class="kpi-card">
+    <div class="kpi-label">Rata-rata Sub-Kelompok</div>
+    <div class="kpi-value">{{ filtered_summary.avg_overall }}</div>
+    <div class="kpi-meta mono">M: {{ filtered_summary.avg_math }} · R: {{ filtered_summary.avg_reading }} · W: {{ filtered_summary.avg_writing }}</div>
+  </div>
+  <div class="kpi-card">
+    <div class="kpi-label">Lulus Standar</div>
+    <div class="kpi-value" style="color: var(--accent-forest);">{{ filtered_summary.pass_rate }}%</div>
+    <div class="kpi-meta">{{ filtered_summary.pass_count }} siswa memenuhi standar</div>
+  </div>
+  <div class="kpi-card">
+    <div class="kpi-label">Perlu Intervensi</div>
+    <div class="kpi-value" style="color: var(--accent-crimson);">{{ filtered_summary.intervention_count }}</div>
+    <div class="kpi-meta">{{ filtered_summary.intervention_rate }}% dari hasil filter</div>
+  </div>
+</div>
+
+<!-- Tabel Data Siswa -->
+<div class="card stagger-3">
+  <div class="card-header">
+    <h2 class="card-title">Daftar Rekaman Siswa (Halaman {{ page }} dari {{ total_pages }})</h2>
+    <span class="badge badge-primary">{{ total_items }} Baris Sesuai Kriteria</span>
+  </div>
+
+  {% if students %}
+  <div class="table-wrapper">
+    <table>
+      <thead>
+        <tr>
+          <th>ID Siswa</th>
+          <th>Gender</th>
+          <th>Kelompok</th>
+          <th>Pendidikan Orang Tua</th>
+          <th>Lunch</th>
+          <th>Kursus</th>
+          <th>Math</th>
+          <th>Read</th>
+          <th>Write</th>
+          <th>Rata-rata</th>
+          <th>Grade</th>
+          <th>Status</th>
+          <th></th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for s in students %}
+        <tr>
+          <td class="mono"><strong>{{ s.student_id }}</strong></td>
+          <td>{{ s.gender }}</td>
+          <td>{{ s.race_ethnicity }}</td>
+          <td>{{ s.parental_education }}</td>
+          <td>{{ s.lunch }}</td>
+          <td>
+            <span class="badge {% if s.test_prep == 'completed' %}badge-success{% else %}badge-warning{% endif %}">
+              {{ s.test_prep }}
+            </span>
+          </td>
+          <td class="mono">{{ s.math_score }}</td>
+          <td class="mono">{{ s.reading_score }}</td>
+          <td class="mono">{{ s.writing_score }}</td>
+          <td class="mono"><strong>{{ s.avg_score }}</strong></td>
+          <td><span class="badge badge-primary">{{ s.grade }}</span></td>
+          <td>
+            <span class="badge {% if s.status == 'Lulus Standar' %}badge-success{% else %}badge-danger{% endif %}">
+              {{ s.status }}
+            </span>
+          </td>
+          <td>
+            <a href="{{ url_for('student_detail', student_idx=s.idx) }}" class="btn btn-outline btn-sm">Profil</a>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+
+  <!-- Navigasi Halaman (Pagination) -->
+  {% set p_nums = page_numbers|default([1]) %}
+  <div class="pagination">
+    <div class="mono" style="font-size: 0.78rem; color: var(--text-secondary);">
+      Menampilkan baris <strong>{{ start_num }}</strong>–<strong>{{ end_num }}</strong> dari <strong>{{ total_items }}</strong> siswa (Halaman {{ page }} dari {{ total_pages }})
+    </div>
+    <div class="page-buttons">
+      {% if page > 1 %}
+      <a href="{{ url_for('students_list', page=page-1, **filters) }}" class="btn btn-outline btn-sm">&larr; Sebelumnya</a>
+      {% endif %}
+      {% for p in p_nums %}
+        {% if p == '...' %}
+        <span class="btn btn-outline btn-sm mono" style="pointer-events: none; opacity: 0.6;">&hellip;</span>
+        {% elif p == page %}
+        <span class="btn btn-primary btn-sm mono">{{ p }}</span>
+        {% else %}
+        <a href="{{ url_for('students_list', page=p, **filters) }}" class="btn btn-outline btn-sm mono">{{ p }}</a>
+        {% endif %}
+      {% endfor %}
+      {% if page < total_pages %}
+      <a href="{{ url_for('students_list', page=page+1, **filters) }}" class="btn btn-outline btn-sm">Berikutnya &rarr;</a>
+      {% endif %}
+    </div>
+  </div>
+  {% else %}
+  <div class="alert-box">
+    Tidak ditemukan rekaman siswa yang sesuai dengan parameter filter aktif. Klik <strong>Reset</strong> untuk memuat ulang seluruh kohort.
+  </div>
+  {% endif %}
+</div>
+{% endblock %}

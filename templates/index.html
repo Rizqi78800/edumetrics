@@ -1,0 +1,203 @@
+{% extends "base.html" %}
+{% block title %}Ringkasan Eksekutif — EduMetrics{% endblock %}
+
+{% block content %}
+<div class="page-header stagger-1">
+  <div>
+    <div class="eyebrow">Ringkasan Kohort • Tahun Akademik 2026/2027</div>
+    <h1 class="page-title">Pemantauan Performa Akademik &amp; Deteksi Intervensi</h1>
+    <p class="page-subtitle">
+      Evaluasi distribusi nilai Matematika, Membaca, dan Menulis pada {{ summary.count }} siswa untuk memetakan kebutuhan remedial serta efektivitas kursus persiapan ujian.
+    </p>
+  </div>
+  <div style="display: flex; gap: 0.5rem;">
+    <a href="{{ url_for('students_list') }}" data-nav class="btn btn-primary">Eksplorasi Data Siswa</a>
+    <a href="{{ url_for('export_students_csv') }}" class="btn btn-outline">Unduh CSV</a>
+  </div>
+</div>
+
+<!-- KPI Summary Cards -->
+<div class="grid-4 stagger-1">
+  <div class="kpi-card">
+    <div class="kpi-label">Populasi Siswa</div>
+    <div class="kpi-value">{{ summary.count }}</div>
+    <div class="kpi-meta mono">Rentang skor: {{ summary.min_avg }} – {{ summary.max_avg }}</div>
+  </div>
+  <div class="kpi-card">
+    <div class="kpi-label">Rata-rata Gabungan</div>
+    <div class="kpi-value">{{ summary.avg_overall }}</div>
+    <div class="kpi-meta mono">M: {{ summary.avg_math }} · R: {{ summary.avg_reading }} · W: {{ summary.avg_writing }}</div>
+  </div>
+  <div class="kpi-card">
+    <div class="kpi-label">Lulus Standar</div>
+    <div class="kpi-value" style="color: var(--accent-forest);">{{ summary.pass_rate }}%</div>
+    <div class="kpi-meta">{{ summary.pass_count }} siswa memenuhi KKM (&ge; 60)</div>
+  </div>
+  <div class="kpi-card">
+    <div class="kpi-label">Perlu Intervensi</div>
+    <div class="kpi-value" style="color: var(--accent-crimson);">{{ summary.intervention_count }}</div>
+    <div class="kpi-meta">{{ summary.intervention_rate }}% populasi membutuhkan remedial</div>
+  </div>
+</div>
+
+<div class="grid-2 stagger-2">
+  <!-- Distribusi Grade -->
+  <div class="card">
+    <div class="card-header">
+      <h2 class="card-title">Distribusi Predikat Nilai (Grade A – E)</h2>
+      <span class="badge badge-primary">N = {{ summary.count }}</span>
+    </div>
+    {% for grade_key, count in summary.grade_distribution.items() %}
+      {% set pct = summary.grade_percentages[grade_key] %}
+      <div class="progress-row">
+        <div class="progress-header">
+          <span>
+            <strong>Grade {{ grade_key }}</strong>
+            <span class="mono" style="font-size: 0.75rem; color: var(--text-tertiary);">
+              {% if grade_key == 'A' %}(&ge; 85){% elif grade_key == 'B' %}(75–84.9){% elif grade_key == 'C' %}(65–74.9){% elif grade_key == 'D' %}(55–64.9){% else %}(&lt; 55){% endif %}
+            </span>
+          </span>
+          <span class="mono">{{ count }} siswa ({{ pct }}%)</span>
+        </div>
+        <div class="progress-track">
+          <div class="progress-fill {% if grade_key in ['A', 'B'] %}success{% elif grade_key == 'C' %}{% elif grade_key == 'D' %}warning{% else %}danger{% endif %}" style="width: {{ pct }}%;"></div>
+        </div>
+      </div>
+    {% endfor %}
+    <div style="margin-top: 1.1rem; padding-top: 0.85rem; border-top: 1px solid var(--border-subtle); font-size: 0.81rem; color: var(--text-secondary);">
+      <strong>Distribusi Mata Pelajaran Terlemah:</strong>
+      Matematika (<span class="mono">{{ summary.weakest_subject_counts['Matematika'] }}</span>),
+      Menulis (<span class="mono">{{ summary.weakest_subject_counts['Menulis (Writing)'] }}</span>),
+      Membaca (<span class="mono">{{ summary.weakest_subject_counts['Membaca (Reading)'] }}</span>).
+    </div>
+  </div>
+
+  <!-- Dampak Test Preparation Course & Lunch -->
+  <div class="card">
+    <div class="card-header">
+      <h2 class="card-title">Komparasi Faktor Kursus Persiapan &amp; Sosial-Ekonomi</h2>
+      <a href="{{ url_for('analytics_page') }}" data-nav class="btn btn-outline btn-sm">Rincian Faktor &rarr;</a>
+    </div>
+    <div class="table-wrapper">
+      <table>
+        <thead>
+          <tr>
+            <th>Kelompok</th>
+            <th>Populasi</th>
+            <th>Math</th>
+            <th>Read</th>
+            <th>Write</th>
+            <th>Rata-rata</th>
+            <th>Intervensi</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for row in prep_comparison %}
+          <tr>
+            <td><strong>Kursus: {{ row.label }}</strong></td>
+            <td class="mono">{{ row.count }} ({{ row.pct_total }}%)</td>
+            <td class="mono">{{ row.avg_math }}</td>
+            <td class="mono">{{ row.avg_reading }}</td>
+            <td class="mono">{{ row.avg_writing }}</td>
+            <td class="mono"><strong>{{ row.avg_overall }}</strong></td>
+            <td><span class="badge {% if row.intervention_rate > 25 %}badge-danger{% else %}badge-success{% endif %}">{{ row.intervention_rate }}%</span></td>
+          </tr>
+          {% endfor %}
+          {% for row in lunch_comparison %}
+          <tr>
+            <td><strong>Lunch: {{ row.label }}</strong></td>
+            <td class="mono">{{ row.count }} ({{ row.pct_total }}%)</td>
+            <td class="mono">{{ row.avg_math }}</td>
+            <td class="mono">{{ row.avg_reading }}</td>
+            <td class="mono">{{ row.avg_writing }}</td>
+            <td class="mono"><strong>{{ row.avg_overall }}</strong></td>
+            <td><span class="badge {% if row.intervention_rate > 25 %}badge-danger{% else %}badge-success{% endif %}">{{ row.intervention_rate }}%</span></td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    <div class="alert-box" style="margin-top: 1rem; margin-bottom: 0;">
+      <strong>Temuan Analitik:</strong> Penyelesaian <em>Test Preparation Course</em> berkorelasi dengan kenaikan skor rata-rata sebesar <strong>+7.63 poin</strong> (72.67 vs 65.04) serta penurunan rasio siswa yang memerlukan intervensi dari 35.0% menjadi 17.0%.
+    </div>
+  </div>
+</div>
+
+<div class="grid-2 stagger-3">
+  <!-- Daftar Siswa Prioritas Intervensi -->
+  <div class="card">
+    <div class="card-header">
+      <h2 class="card-title">Prioritas Intervensi Dini (5 Skor Terendah)</h2>
+      <a href="{{ url_for('interventions_page') }}" data-nav class="btn btn-outline btn-sm">Semua ({{ summary.intervention_count }})</a>
+    </div>
+    <div class="table-wrapper">
+      <table>
+        <thead>
+          <tr>
+            <th>ID</th>
+            <th>Pendidikan Ortu</th>
+            <th>Kursus</th>
+            <th>M</th>
+            <th>R</th>
+            <th>W</th>
+            <th>Rata-rata</th>
+            <th></th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for s in priority_students %}
+          <tr>
+            <td class="mono"><strong>{{ s.student_id }}</strong></td>
+            <td>{{ s.parental_education }}</td>
+            <td>{{ s.test_prep }}</td>
+            <td class="mono">{{ s.math_score }}</td>
+            <td class="mono">{{ s.reading_score }}</td>
+            <td class="mono">{{ s.writing_score }}</td>
+            <td><span class="badge badge-danger">{{ s.avg_score }} ({{ s.grade }})</span></td>
+            <td><a href="{{ url_for('student_detail', student_idx=s.idx) }}" class="btn btn-outline btn-sm">Profil</a></td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- Daftar Siswa Berprestasi Tertinggi -->
+  <div class="card">
+    <div class="card-header">
+      <h2 class="card-title">Capaian Akademik Tertinggi (Top 5)</h2>
+      <a href="{{ url_for('students_list', sort_by='avg_score', sort_dir='desc') }}" data-nav class="btn btn-outline btn-sm">Lihat Peringkat</a>
+    </div>
+    <div class="table-wrapper">
+      <table>
+        <thead>
+          <tr>
+            <th>ID</th>
+            <th>Pendidikan Ortu</th>
+            <th>Kursus</th>
+            <th>M</th>
+            <th>R</th>
+            <th>W</th>
+            <th>Rata-rata</th>
+            <th></th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for s in top_students %}
+          <tr>
+            <td class="mono"><strong>{{ s.student_id }}</strong></td>
+            <td>{{ s.parental_education }}</td>
+            <td>{{ s.test_prep }}</td>
+            <td class="mono">{{ s.math_score }}</td>
+            <td class="mono">{{ s.reading_score }}</td>
+            <td class="mono">{{ s.writing_score }}</td>
+            <td><span class="badge badge-success">{{ s.avg_score }} ({{ s.grade }})</span></td>
+            <td><a href="{{ url_for('student_detail', student_idx=s.idx) }}" class="btn btn-outline btn-sm">Profil</a></td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+{% endblock %}
