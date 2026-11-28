@@ -1,0 +1,142 @@
+{% extends "base.html" %}
+{% block title %}Komparasi Faktor Akademik — EduMetrics{% endblock %}
+
+{% block content %}
+<div class="page-header stagger-1">
+  <div>
+    <div class="eyebrow">Analitik Lintas Dimensi • SRS FR-04</div>
+    <h1 class="page-title">Komparasi Faktor Penentu Performa Akademik Siswa</h1>
+    <p class="page-subtitle">
+      Evaluasi korelasi tingkat pendidikan orang tua, partisipasi kursus persiapan ujian, status subsidi makan siang, serta demografi terhadap kelulusan.
+    </p>
+  </div>
+</div>
+
+<div class="grid-2 stagger-1">
+  <!-- Berdasarkan Pendidikan Orang Tua -->
+  <div class="card">
+    <div class="card-header">
+      <h2 class="card-title">01. Berdasarkan Tingkat Pendidikan Orang Tua</h2>
+    </div>
+    <div class="table-wrapper">
+      <table>
+        <thead>
+          <tr>
+            <th>Pendidikan Orang Tua</th>
+            <th>N</th>
+            <th>Math</th>
+            <th>Read</th>
+            <th>Write</th>
+            <th>Rata-rata</th>
+            <th>Intervensi</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for row in by_edu %}
+          <tr>
+            <td><strong>{{ row.label }}</strong></td>
+            <td class="mono">{{ row.count }}</td>
+            <td class="mono">{{ row.avg_math }}</td>
+            <td class="mono">{{ row.avg_reading }}</td>
+            <td class="mono">{{ row.avg_writing }}</td>
+            <td class="mono"><strong>{{ row.avg_overall }}</strong></td>
+            <td><span class="badge {% if row.intervention_rate > 25 %}badge-danger{% else %}badge-success{% endif %}">{{ row.intervention_rate }}%</span></td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- Berdasarkan Kelompok Demografi -->
+  <div class="card">
+    <div class="card-header">
+      <h2 class="card-title">02. Berdasarkan Kelompok Demografi (Group A – E)</h2>
+    </div>
+    <div class="table-wrapper">
+      <table>
+        <thead>
+          <tr>
+            <th>Kelompok</th>
+            <th>N</th>
+            <th>Math</th>
+            <th>Read</th>
+            <th>Write</th>
+            <th>Rata-rata</th>
+            <th>Intervensi</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for row in by_race %}
+          <tr>
+            <td><strong>{{ row.label }}</strong></td>
+            <td class="mono">{{ row.count }}</td>
+            <td class="mono">{{ row.avg_math }}</td>
+            <td class="mono">{{ row.avg_reading }}</td>
+            <td class="mono">{{ row.avg_writing }}</td>
+            <td class="mono"><strong>{{ row.avg_overall }}</strong></td>
+            <td><span class="badge {% if row.intervention_rate > 25 %}badge-danger{% else %}badge-success{% endif %}">{{ row.intervention_rate }}%</span></td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<div class="grid-3 stagger-2">
+  <!-- Kursus Persiapan -->
+  <div class="card">
+    <div class="card-header">
+      <h2 class="card-title">03. Dampak Test Preparation Course</h2>
+    </div>
+    {% for row in by_prep %}
+    <div class="progress-row">
+      <div class="progress-header">
+        <span><strong>{{ row.label }}</strong> (<span class="mono">{{ row.count }}</span>)</span>
+        <span class="mono"><strong>{{ row.avg_overall }}</strong> · Lulus {{ row.pass_rate }}%</span>
+      </div>
+      <div class="progress-track">
+        <div class="progress-fill {% if row.label == 'completed' %}success{% else %}warning{% endif %}" style="width: {{ row.avg_overall }}%;"></div>
+      </div>
+    </div>
+    {% endfor %}
+  </div>
+
+  <!-- Tipe Makan Siang -->
+  <div class="card">
+    <div class="card-header">
+      <h2 class="card-title">04. Dampak Status Subsidi Makan Siang</h2>
+    </div>
+    {% for row in by_lunch %}
+    <div class="progress-row">
+      <div class="progress-header">
+        <span><strong>{{ row.label }}</strong> (<span class="mono">{{ row.count }}</span>)</span>
+        <span class="mono"><strong>{{ row.avg_overall }}</strong> · Lulus {{ row.pass_rate }}%</span>
+      </div>
+      <div class="progress-track">
+        <div class="progress-fill {% if row.label == 'standard' %}success{% else %}danger{% endif %}" style="width: {{ row.avg_overall }}%;"></div>
+      </div>
+    </div>
+    {% endfor %}
+  </div>
+
+  <!-- Gender -->
+  <div class="card">
+    <div class="card-header">
+      <h2 class="card-title">05. Distribusi Berdasarkan Gender</h2>
+    </div>
+    {% for row in by_gender %}
+    <div class="progress-row">
+      <div class="progress-header">
+        <span><strong>{{ row.label }}</strong> (<span class="mono">{{ row.count }}</span>)</span>
+        <span class="mono">M:{{ row.avg_math }} R:{{ row.avg_reading }} W:{{ row.avg_writing }}</span>
+      </div>
+      <div class="progress-track">
+        <div class="progress-fill purple" style="width: {{ row.avg_overall }}%;"></div>
+      </div>
+    </div>
+    {% endfor %}
+  </div>
+</div>
+{% endblock %}

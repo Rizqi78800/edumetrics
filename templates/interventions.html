@@ -1,0 +1,192 @@
+{% extends "base.html" %}
+{% block title %}Prioritas Intervensi &amp; Remedial — EduMetrics{% endblock %}
+
+{% block content %}
+<div class="page-header stagger-1">
+  <div>
+    <div class="eyebrow">Triage Remedial &amp; Deteksi Dini • SRS FR-03 &amp; FR-05</div>
+    <h1 class="page-title">Daftar Prioritas Intervensi &amp; Pemetaan Klinik Remedial</h1>
+    <p class="page-subtitle">
+      Pengelompokan {{ total_interventions }} siswa berisiko berdasarkan tingkat urgensi (Kritis, Siaga, Pantauan) dan mata pelajaran terlemah untuk penjadwalan bimbingan belajar.
+    </p>
+  </div>
+  <div style="display: flex; gap: 0.5rem;">
+    <a href="{{ url_for('export_students_csv', status='Perlu Intervensi', sort_by='avg_score', sort_dir='asc') }}" class="btn btn-outline">Unduh Daftar Intervensi (CSV)</a>
+  </div>
+</div>
+
+<!-- Ringkasan Tingkat Urgensi Intervensi -->
+<div class="grid-4 stagger-1">
+  <div class="kpi-card">
+    <div class="kpi-label">Total Perlu Intervensi</div>
+    <div class="kpi-value" style="color: var(--accent-crimson);">{{ total_interventions }}</div>
+    <div class="kpi-meta mono">Rata-rata &lt; 60 atau ada nilai &lt; 50</div>
+  </div>
+  <div class="kpi-card">
+    <div class="kpi-label">Urgensi Kritis (&lt; 45)</div>
+    <div class="kpi-value" style="color: var(--accent-crimson);">{{ tier_counts['Kritis'] }}</div>
+    <div class="kpi-meta">Butuh klinik intensif 3 mata pelajaran</div>
+  </div>
+  <div class="kpi-card">
+    <div class="kpi-label">Urgensi Siaga (45–54.9)</div>
+    <div class="kpi-value" style="color: var(--accent-amber);">{{ tier_counts['Siaga'] }}</div>
+    <div class="kpi-meta">Butuh kelas remedial mata pelajaran</div>
+  </div>
+  <div class="kpi-card">
+    <div class="kpi-label">Belum Kursus Persiapan</div>
+    <div class="kpi-value">{{ no_prep_count }}</div>
+    <div class="kpi-meta mono">{{ no_prep_pct }}% dari siswa perlu intervensi</div>
+  </div>
+</div>
+
+<!-- Filter Cepat Triage Intervensi & Kebutuhan Klinik Mapel -->
+<div class="grid-2 stagger-2">
+  <div class="card">
+    <div class="card-header">
+      <h2 class="card-title">Beban Kebutuhan Kelas Remedial per Mata Pelajaran</h2>
+      <span class="badge badge-primary">N = {{ total_interventions }} Siswa</span>
+    </div>
+    {% for subj_label, cnt in subject_counts.items() %}
+      {% set pct = ((cnt / total_interventions) * 100)|round(1) if total_interventions > 0 else 0 %}
+      <div class="progress-row">
+        <div class="progress-header">
+          <span><strong>Klinik {{ subj_label }}</strong> (Mata pelajaran terlemah utama)</span>
+          <span class="mono">{{ cnt }} siswa ({{ pct }}%)</span>
+        </div>
+        <div class="progress-track">
+          <div class="progress-fill {% if subj_label == 'Matematika' %}danger{% elif subj_label == 'Menulis (Writing)' %}warning{% else %}purple{% endif %}" style="width: {{ pct }}%;"></div>
+        </div>
+      </div>
+    {% endfor %}
+    <div class="alert-box" style="margin-top: 0.9rem; margin-bottom: 0;">
+      <strong>Rekomendasi Alokasi Guru Remedial:</strong> Sebanyak <strong>{{ subject_counts['Matematika'] }} siswa</strong> memiliki kelemahan utama pada Matematika. Prioritaskan pembukaan kuota kelas tambahan Numerasi &amp; Matematika serta wajibkan <strong>{{ no_prep_count }} siswa</strong> mengikuti <em>Test Preparation Course</em>.
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-header">
+      <h2 class="card-title">Saring Daftar Triage Intervensi</h2>
+      <span class="badge badge-primary">Menampilkan {{ filtered_count }} Siswa</span>
+    </div>
+    <form method="get" action="{{ url_for('interventions_page') }}" class="filter-form" style="grid-template-columns: 1fr;">
+      <div class="form-group">
+        <label for="tier">Tingkat Urgensi Intervensi</label>
+        <select id="tier" name="tier" class="form-control">
+          <option value="">Semua Tingkat Urgensi ({{ total_interventions }} siswa)</option>
+          <option value="Kritis" {% if filters.tier == 'Kritis' %}selected{% endif %}>Kritis — Rata-rata &lt; 45 ({{ tier_counts['Kritis'] }} siswa)</option>
+          <option value="Siaga" {% if filters.tier == 'Siaga' %}selected{% endif %}>Siaga — Rata-rata 45 s.d. 54.9 ({{ tier_counts['Siaga'] }} siswa)</option>
+          <option value="Pantauan" {% if filters.tier == 'Pantauan' %}selected{% endif %}>Pantauan — Rata-rata &ge; 55 dengan 1 Mapel &lt; 50 ({{ tier_counts['Pantauan'] }} siswa)</option>
+        </select>
+      </div>
+
+      <div class="form-group">
+        <label for="weakest_subject">Klinik Mata Pelajaran Terlemah</label>
+        <select id="weakest_subject" name="weakest_subject" class="form-control">
+          <option value="">Semua Mata Pelajaran</option>
+          <option value="Matematika" {% if filters.weakest_subject == 'Matematika' %}selected{% endif %}>Matematika ({{ subject_counts['Matematika'] }} siswa)</option>
+          <option value="Menulis (Writing)" {% if filters.weakest_subject == 'Menulis (Writing)' %}selected{% endif %}>Menulis / Writing ({{ subject_counts['Menulis (Writing)'] }} siswa)</option>
+          <option value="Membaca (Reading)" {% if filters.weakest_subject == 'Membaca (Reading)' %}selected{% endif %}>Membaca / Reading ({{ subject_counts['Membaca (Reading)'] }} siswa)</option>
+        </select>
+      </div>
+
+      <div class="form-group">
+        <label for="test_prep">Riwayat Kursus Persiapan Ujian</label>
+        <select id="test_prep" name="test_prep" class="form-control">
+          <option value="">Semua Status Kursus</option>
+          <option value="none" {% if filters.test_prep == 'none' %}selected{% endif %}>Belum Mengikuti Kursus (none)</option>
+          <option value="completed" {% if filters.test_prep == 'completed' %}selected{% endif %}>Sudah Mengikuti Kursus (completed)</option>
+        </select>
+      </div>
+
+      <div style="display: flex; gap: 0.5rem; margin-top: 0.35rem;">
+        <button type="submit" class="btn btn-primary" style="flex: 1;">Terapkan Filter Triage</button>
+        <a href="{{ url_for('interventions_page') }}" data-nav class="btn btn-outline">Reset</a>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- Tabel Daftar Siswa Prioritas Intervensi -->
+{% set cur_page = page|default(1) %}
+{% set tot_pages = total_pages|default(1) %}
+{% set p_nums = page_numbers|default([1]) %}
+{% set s_num = start_num|default(1) %}
+{% set e_num = end_num|default(filtered_count) %}
+<div class="card stagger-3">
+  <div class="card-header">
+    <h2 class="card-title">Urutan Prioritas Intervensi Siswa (Halaman {{ cur_page }} dari {{ tot_pages }})</h2>
+    <span class="badge badge-danger">{{ filtered_count }} Siswa Perlu Intervensi</span>
+  </div>
+
+  <div class="table-wrapper">
+    <table>
+      <thead>
+        <tr>
+          <th>Peringkat</th>
+          <th>ID Siswa</th>
+          <th>Urgensi</th>
+          <th>Math</th>
+          <th>Read</th>
+          <th>Write</th>
+          <th>Rata-rata</th>
+          <th>Mapel Terlemah</th>
+          <th>Kursus</th>
+          <th>Tindak Lanjut Direkomendasikan</th>
+          <th></th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for s in students %}
+        <tr>
+          <td class="mono">#{{ s.rank|default(loop.index) }}</td>
+          <td class="mono"><strong>{{ s.student_id }}</strong></td>
+          <td>
+            <span class="badge {% if s.urgency_tier == 'Kritis' %}badge-danger{% elif s.urgency_tier == 'Siaga' %}badge-warning{% else %}badge-primary{% endif %}">
+              {{ s.urgency_tier }}
+            </span>
+          </td>
+          <td class="mono" style="{% if s.math_score < 50 %}color: var(--accent-crimson); font-weight: 600;{% endif %}">{{ s.math_score }}</td>
+          <td class="mono" style="{% if s.reading_score < 50 %}color: var(--accent-crimson); font-weight: 600;{% endif %}">{{ s.reading_score }}</td>
+          <td class="mono" style="{% if s.writing_score < 50 %}color: var(--accent-crimson); font-weight: 600;{% endif %}">{{ s.writing_score }}</td>
+          <td class="mono"><strong>{{ s.avg_score }}</strong></td>
+          <td>{{ s.weakest_subject }}</td>
+          <td>
+            <span class="badge {% if s.test_prep == 'completed' %}badge-success{% else %}badge-warning{% endif %}">
+              {{ s.test_prep }}
+            </span>
+          </td>
+          <td style="font-size: 0.8rem; color: var(--text-secondary);">{{ s.recommended_action }}</td>
+          <td>
+            <a href="{{ url_for('student_detail', student_idx=s.idx) }}" class="btn btn-outline btn-sm">Profil</a>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+
+  <!-- Navigasi Halaman (Pagination) -->
+  <div class="pagination">
+    <div class="mono" style="font-size: 0.78rem; color: var(--text-secondary);">
+      Menampilkan baris <strong>{{ s_num }}</strong>–<strong>{{ e_num }}</strong> dari <strong>{{ filtered_count }}</strong> siswa intervensi (Halaman {{ cur_page }} dari {{ tot_pages }})
+    </div>
+    <div class="page-buttons">
+      {% if cur_page > 1 %}
+      <a href="{{ url_for('interventions_page', page=cur_page-1, **filters) }}" class="btn btn-outline btn-sm">&larr; Sebelumnya</a>
+      {% endif %}
+      {% for p in p_nums %}
+        {% if p == '...' %}
+        <span class="btn btn-outline btn-sm mono" style="pointer-events: none; opacity: 0.6;">&hellip;</span>
+        {% elif p == cur_page %}
+        <span class="btn btn-primary btn-sm mono">{{ p }}</span>
+        {% else %}
+        <a href="{{ url_for('interventions_page', page=p, **filters) }}" class="btn btn-outline btn-sm mono">{{ p }}</a>
+        {% endif %}
+      {% endfor %}
+      {% if cur_page < tot_pages %}
+      <a href="{{ url_for('interventions_page', page=cur_page+1, **filters) }}" class="btn btn-outline btn-sm">Berikutnya &rarr;</a>
+      {% endif %}
+    </div>
+  </div>
+</div>
+{% endblock %}

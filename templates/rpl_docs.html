@@ -1,0 +1,178 @@
+{% extends "base.html" %}
+{% block title %}Dokumentasi RPL, SRS &amp; Risiko — EduMetrics{% endblock %}
+
+{% block content %}
+<div class="page-header stagger-1">
+  <div>
+    <div class="eyebrow">Artefak Rekayasa Perangkat Lunak • Pertemuan 01–06</div>
+    <h1 class="page-title">Spesifikasi Kebutuhan (SRS), Model Proses &amp; Matriks Risiko</h1>
+    <p class="page-subtitle">
+      Ringkasan terstruktur jawaban Soal 1 s.d. Soal 6 yang menghubungkan analisis kebutuhan langsung ke implementasi prototipe Flask.
+    </p>
+  </div>
+</div>
+
+<div class="card doc-section stagger-1">
+  <div class="card-header">
+    <h2 class="card-title">Soal 1 — Identifikasi Masalah, Kualitas Software &amp; Sumber Data</h2>
+    <span class="badge badge-primary">CPMK041-1 • 15%</span>
+  </div>
+  <p style="color: var(--text-secondary); margin-bottom: 0.6rem;">
+    <strong>Permasalahan Nyata:</strong> Sekolah menengah sering kali hanya menyimpan nilai ujian Matematika, Membaca, dan Menulis dalam lembar sebar statis tanpa analitik terpadu. Akibatnya, guru kesulitan mendeteksi siswa berisiko gagal (<em>at-risk students</em>) secara dini dan manajemen sekolah sulit mengukur dampak program intervensi seperti <em>Test Preparation Course</em>.
+  </p>
+  <ul class="doc-list">
+    <li><strong>Sumber Dataset:</strong> Kaggle — <em>Students Performance in Exams</em> oleh Jakki Seshapanpu (<code>https://www.kaggle.com/datasets/spscientist/students-performance-in-exams</code>), CSV, 1.000 baris, 8 atribut.</li>
+    <li><strong>Kualitas Perangkat Lunak:</strong> <em>Functionality</em> (multi-filter, diagnosis remedial), <em>Usability</em> (navigasi sidebar &amp; skeleton feedback), <em>Performance</em> (respon &lt; 50 ms), <em>Reliability</em> (validasi skor 0–100 &amp; 404 handling), dan <em>Maintainability</em> (pemisahan <code>StudentDataService</code> dari routing Flask).</li>
+  </ul>
+</div>
+
+<div class="card doc-section stagger-2">
+  <div class="card-header">
+    <h2 class="card-title">Soal 2 &amp; Soal 4 — Spesifikasi Kebutuhan Fungsional &amp; Non-Fungsional (SRS)</h2>
+    <span class="badge badge-primary">CPMK041-3 &amp; CPMK041-4 • 40%</span>
+  </div>
+  <div class="table-wrapper">
+    <table>
+      <thead>
+        <tr>
+          <th>ID</th>
+          <th>Kategori</th>
+          <th>Prioritas</th>
+          <th>Spesifikasi Kebutuhan Sistem (Terukur &amp; Dapat Diuji)</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td class="mono"><strong>FR-01</strong></td>
+          <td>Fungsional</td>
+          <td><span class="badge badge-danger">Must Have</span></td>
+          <td>Memuat dataset <code>StudentsPerformance.csv</code> (1.000 baris) dan menghitung nilai rata-rata, predikat Grade (A–E), serta status kelulusan/intervensi secara otomatis.</td>
+        </tr>
+        <tr>
+          <td class="mono"><strong>FR-02</strong></td>
+          <td>Fungsional</td>
+          <td><span class="badge badge-danger">Must Have</span></td>
+          <td>Menampilkan ringkasan eksekutif berisi total siswa, rata-rata nilai per mata pelajaran, tingkat kelulusan, distribusi Grade, serta daftar siswa prioritas intervensi.</td>
+        </tr>
+        <tr>
+          <td class="mono"><strong>FR-03</strong></td>
+          <td>Fungsional</td>
+          <td><span class="badge badge-danger">Must Have</span></td>
+          <td>Menyediakan fitur pencarian kata kunci, multi-filter (gender, kelompok, pendidikan orang tua, makan siang, kursus persiapan, grade, status, rentang nilai), dan pengurutan dinamis.</td>
+        </tr>
+        <tr>
+          <td class="mono"><strong>FR-04</strong></td>
+          <td>Fungsional</td>
+          <td><span class="badge badge-warning">Should Have</span></td>
+          <td>Menyediakan halaman analisis komparatif lintas faktor (kursus persiapan, subsidi makan siang, tingkat pendidikan orang tua, dan demografi).</td>
+        </tr>
+        <tr>
+          <td class="mono"><strong>FR-05</strong></td>
+          <td>Fungsional</td>
+          <td><span class="badge badge-warning">Should Have</span></td>
+          <td>Menampilkan profil detail masing-masing siswa beserta persentil, selisih nilai terhadap rata-rata kohort, dan rekomendasi intervensi akademik.</td>
+        </tr>
+        <tr>
+          <td class="mono"><strong>FR-06</strong></td>
+          <td>Fungsional</td>
+          <td><span class="badge badge-primary">Could Have</span></td>
+          <td>Menyediakan fitur ekspor data siswa hasil filter ke dalam berkas CSV dan endpoint JSON ringkasan statistik.</td>
+        </tr>
+        <tr>
+          <td class="mono"><strong>NFR-01</strong></td>
+          <td>Kinerja</td>
+          <td><span class="badge badge-danger">Must Have</span></td>
+          <td>Waktu respon pemuatan halaman dan eksekusi filter untuk 1.000 baris data harus selesai dalam waktu &le; 500 milidetik pada lingkungan lokal.</td>
+        </tr>
+        <tr>
+          <td class="mono"><strong>NFR-02</strong></td>
+          <td>Usability</td>
+          <td><span class="badge badge-danger">Must Have</span></td>
+          <td>Dilengkapi sidebar navigasi konsisten, transisi skeleton halus, dan akses ke daftar siswa prioritas intervensi maksimal dalam 1–2 klik.</td>
+        </tr>
+        <tr>
+          <td class="mono"><strong>NFR-03</strong></td>
+          <td>Reliability</td>
+          <td><span class="badge badge-danger">Must Have</span></td>
+          <td>Menangani input parameter filter tidak valid atau ID siswa tidak ditemukan (HTTP 404) dengan aman tanpa mengalami crash (HTTP 500).</td>
+        </tr>
+        <tr>
+          <td class="mono"><strong>NFR-04</strong></td>
+          <td>Privasi &amp; Kode</td>
+          <td><span class="badge badge-warning">Should Have</span></td>
+          <td>Menggunakan kode anonim (<code>STD-0001</code>–<code>STD-1000</code>) tanpa data pribadi sensitif serta memisahkan logika bisnis pada <code>services/data_service.py</code>.</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<div class="card doc-section stagger-3">
+  <div class="card-header">
+    <h2 class="card-title">Soal 3 &amp; Soal 5 — Model Proses Incremental &amp; Matriks Mitigasi Risiko</h2>
+    <span class="badge badge-primary">CPMK041-2 &amp; CPMK041-5 • 30%</span>
+  </div>
+  <div class="table-wrapper">
+    <table>
+      <thead>
+        <tr>
+          <th>ID Risiko</th>
+          <th>Kategori</th>
+          <th>Deskripsi Risiko &amp; Penyebab</th>
+          <th>Kemungkinan</th>
+          <th>Dampak</th>
+          <th>Prioritas</th>
+          <th>Strategi Mitigasi</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td class="mono"><strong>RSK-01</strong></td>
+          <td>Data / Eksternal</td>
+          <td>File CSV korup, nilai kosong, atau tipe data skor bukan numerik saat dimuat.</td>
+          <td>Sedang</td>
+          <td>Tinggi</td>
+          <td><span class="badge badge-danger">Tinggi</span></td>
+          <td>Validasi tipe data dan <em>clamping</em> rentang skor 0–100 pada <code>StudentDataService.load_data()</code>.</td>
+        </tr>
+        <tr>
+          <td class="mono"><strong>RSK-02</strong></td>
+          <td>Teknis</td>
+          <td>Input parameter query URL tidak valid memicu kegagalan runtime (HTTP 500).</td>
+          <td>Tinggi</td>
+          <td>Sedang</td>
+          <td><span class="badge badge-danger">Tinggi</span></td>
+          <td>Sanitasi parameter dengan fungsi <code>_parse_float()</code>, batas paginasi otomatis, dan custom handler HTTP 404.</td>
+        </tr>
+        <tr>
+          <td class="mono"><strong>RSK-03</strong></td>
+          <td>Manajemen</td>
+          <td>Keterbatasan waktu pengerjaan UTS untuk menyelesaikan kode prototipe sekaligus dokumen SRS dan laporan.</td>
+          <td>Sedang</td>
+          <td>Tinggi</td>
+          <td><span class="badge badge-danger">Tinggi</span></td>
+          <td>Menerapkan model Incremental dengan memprioritaskan kebutuhan <em>Must Have</em> (FR-01 s.d. FR-03) pada inkremen pertama.</td>
+        </tr>
+        <tr>
+          <td class="mono"><strong>RSK-04</strong></td>
+          <td>Analitik</td>
+          <td>Kesalahan interpretasi korelasi data sosial-ekonomi sebagai penyebab tunggal nilai rendah.</td>
+          <td>Sedang</td>
+          <td>Sedang</td>
+          <td><span class="badge badge-warning">Sedang</span></td>
+          <td>Menyertakan penjelasan konteks bahwa dataset bersifat observasional dan rekomendasi bersifat pendukung keputusan.</td>
+        </tr>
+        <tr>
+          <td class="mono"><strong>RSK-05</strong></td>
+          <td>Lingkungan</td>
+          <td>Ketergantungan pada aset CSS/JS eksternal (CDN) yang gagal dimuat saat diuji dosen tanpa internet.</td>
+          <td>Sedang</td>
+          <td>Sedang</td>
+          <td><span class="badge badge-warning">Sedang</span></td>
+          <td>Menggunakan stylesheet lokal mandiri (<code>static/css/style.css</code>) sehingga aplikasi berjalan 100% secara luring (offline).</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}
