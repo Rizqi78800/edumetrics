@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>{% block title %}EduMetrics — Sistem Analitik Performa Akademik Siswa{% endblock %}</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Left Sidebar Navigation -->
+    <aside class="sidebar" id="sidebar">
+      <div class="sidebar-header">
+        <a href="{{ url_for('index') }}" class="brand" data-nav>
+          <span class="brand-mark">EM</span>
+          <div>
+            <span class="brand-text">EduMetrics</span>
+            <span class="brand-sub">IF119 • RPL PROTOTYPE</span>
+          </div>
+        </a>
+      </div>
+
+      <div class="sidebar-section-label">Ruang Kerja Analitik</div>
+      <nav class="sidebar-nav">
+        <a href="{{ url_for('index') }}" data-nav class="nav-item {% if active_page == 'dashboard' %}active{% endif %}">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/></svg>
+          <span>Ringkasan Eksekutif</span>
+        </a>
+        <a href="{{ url_for('students_list') }}" data-nav class="nav-item {% if active_page == 'students' %}active{% endif %}">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M4 6h16M4 12h16M4 18h10"/></svg>
+          <span>Eksplorasi &amp; Filter Siswa</span>
+        </a>
+        <a href="{{ url_for('interventions_page') }}" data-nav class="nav-item {% if active_page == 'interventions' %}active{% endif %}">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><circle cx="12" cy="12" r="9"/><path d="M12 8v4m0 4h.01"/></svg>
+          <span>Prioritas Intervensi</span>
+        </a>
+        <a href="{{ url_for('analytics_page') }}" data-nav class="nav-item {% if active_page == 'analytics' %}active{% endif %}">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M18 20V10M12 20V4M6 20v-6"/></svg>
+          <span>Komparasi Faktor</span>
+        </a>
+
+        <div class="sidebar-section-label" style="padding-left: 0.65rem; padding-top: 1.1rem;">Spesifikasi &amp; Laporan</div>
+        <a href="{{ url_for('rpl_docs') }}" data-nav class="nav-item {% if active_page == 'rpl_docs' %}active{% endif %}">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M16 13H8M16 17H8M10 9H8"/></svg>
+          <span>Dokumen SRS &amp; Risiko</span>
+        </a>
+        <a href="{{ url_for('export_students_csv') }}" class="nav-item">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3"/></svg>
+          <span>Ekspor Dataset CSV</span>
+        </a>
+      </nav>
+
+      <div class="sidebar-footer">
+        <div class="dataset-pill">
+          <span class="status-dot"></span>
+          <div>
+            <div style="color: var(--text-on-dark); font-weight: 500; font-size: 0.76rem;">StudentsPerformance.csv</div>
+            <div class="mono" style="font-size: 0.69rem;">N = {{ total_dataset_count|default(1000) }} rekaman aktif</div>
+          </div>
+        </div>
+        <div class="mono" style="font-size: 0.68rem;">Model Proses: Incremental</div>
+      </div>
+    </aside>
+
+    <!-- Main Content Column -->
+    <div class="main-wrapper">
+      <!-- Top Header Bar -->
+      <header class="topbar">
+        <div class="topbar-left">
+          <button type="button" class="mobile-menu-btn" id="menuToggle" aria-label="Toggle Menu">
+            &#9776;
+          </button>
+          <div class="breadcrumb">
+            <span>edumetrics</span>
+            <span>/</span>
+            <strong>
+              {% if active_page == 'dashboard' %}ringkasan-eksekutif
+              {% elif active_page == 'students' %}eksplorasi-siswa
+              {% elif active_page == 'interventions' %}prioritas-intervensi
+              {% elif active_page == 'analytics' %}komparasi-faktor
+              {% elif active_page == 'rpl_docs' %}spesifikasi-srs
+              {% else %}sistem{% endif %}
+            </strong>
+          </div>
+        </div>
+
+        <div class="topbar-right">
+          <form action="{{ url_for('students_list') }}" method="get" class="quick-search-form" data-filter-form>
+            <input type="text" name="search" placeholder="Cari ID (STD-0018) / tingkat..." class="quick-search-input">
+          </form>
+        </div>
+      </header>
+
+      <main class="container">
+        <!-- Skeleton Loading State (Shown during page / filter transitions) -->
+        <div class="skeleton-overlay" id="skeletonLoader" aria-hidden="true">
+          <div class="sk-box sk-title"></div>
+          <div class="sk-box sk-sub"></div>
+          <div class="grid-4">
+            <div class="sk-box sk-kpi"></div>
+            <div class="sk-box sk-kpi"></div>
+            <div class="sk-box sk-kpi"></div>
+            <div class="sk-box sk-kpi"></div>
+          </div>
+          <div class="grid-2">
+            <div class="sk-box sk-card"></div>
+            <div class="sk-box sk-card"></div>
+          </div>
+          <div class="sk-box sk-row"></div>
+          <div class="sk-box sk-row"></div>
+          <div class="sk-box sk-row"></div>
+        </div>
+
+        <!-- Actual Page Content with Smooth Staggered Entrance -->
+        <div class="page-content" id="pageContent">
+          {% block content %}{% endblock %}
+        </div>
+      </main>
+
+      <footer class="footer">
+        <div>
+          <strong>EduMetrics</strong> — Prototipe UTS Rekayasa Perangkat Lunak (IF119)
+        </div>
+        <div class="mono">
+          Sumber Data: Kaggle Students Performance in Exams • Python Flask
+        </div>
+      </footer>
+    </div>
+  </div>
+
+  <script>
+    (function() {
+      // Mobile sidebar toggle
+      var menuBtn = document.getElementById('menuToggle');
+      if (menuBtn) {
+        menuBtn.addEventListener('click', function() {
+          document.body.classList.toggle('sidebar-open');
+        });
+      }
+
+      // Brief initial skeleton reveal on fresh navigation for smooth perceived loading
+      function triggerSkeletonTransition(targetUrl) {
+        document.body.classList.add('is-loading');
+        setTimeout(function() {
+          window.location.href = targetUrl;
+        }, 160);
+      }
+
+      // Attach smooth skeleton transition to internal navigation links
+      document.querySelectorAll('a[data-nav], .pagination a, td a.btn').forEach(function(link) {
+        link.addEventListener('click', function(e) {
+          var href = link.getAttribute('href');
+          if (!href || href.startsWith('#') || e.metaKey || e.ctrlKey || e.shiftKey) return;
+          e.preventDefault();
+          triggerSkeletonTransition(href);
+        });
+      });
+
+      // Attach skeleton loading state on filter/search form submissions
+      document.querySelectorAll('form').forEach(function(form) {
+        form.addEventListener('submit', function() {
+          document.body.classList.add('is-loading');
+        });
+      });
+    })();
+  </script>
+</body>
+</html>
